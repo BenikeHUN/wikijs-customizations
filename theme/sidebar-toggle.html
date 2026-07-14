@@ -1,81 +1,64 @@
-<!--
-  Collapsible left navigation drawer for Wiki.js 2.5.
-  Paste into: Admin -> Theme -> Body HTML Injection.
-  Breakpoint is 960px (where this instance switches to the mobile menu);
-  change the 960 / 959 values if that ever differs.
--->
+<!-- Collapsible left menu for Wiki.js 2.5. Paste into Admin > Theme > Body HTML Injection. -->
 <style>
 @media (min-width: 960px) {
-  body.sidebar-collapsed .v-navigation-drawer:not(.v-navigation-drawer--right) {
+  body.nav-hidden .v-navigation-drawer:not(.v-navigation-drawer--right) {
     transform: translateX(-110%) !important;
     visibility: hidden !important;
   }
-  body.sidebar-collapsed .v-main,
-  body.sidebar-collapsed .v-content { padding-left: 0 !important; }
+  body.nav-hidden .v-main,
+  body.nav-hidden .v-content { padding-left: 0 !important; }
 
-  #sidebar-toggle-btn {
+  #navToggle {
     position: fixed; bottom: 16px; left: 16px; z-index: 9999;
-    width: 36px; height: 36px; border: none; border-radius: 4px;
-    cursor: pointer; color: #fff; background: rgba(0,0,0,.30);
-    box-shadow: 0 2px 6px rgba(0,0,0,.3); font-size: 18px; line-height: 36px;
-    opacity: 0; pointer-events: none; transition: opacity .15s ease;
+    width: 36px; height: 36px; line-height: 36px; font-size: 20px;
+    border: 0; border-radius: 4px; cursor: pointer; color: #fff;
+    background: rgba(0,0,0,.3); box-shadow: 0 2px 6px rgba(0,0,0,.3);
+    opacity: 0; pointer-events: none; transition: opacity .15s;
   }
-  #sidebar-toggle-btn.visible { opacity: 1; pointer-events: auto; }
-  body.sidebar-collapsed #sidebar-toggle-btn { background: #1976d2; }
+  #navToggle.on { opacity: 1; pointer-events: auto; }
+  body.nav-hidden #navToggle { background: #1976d2; }
 }
+/* touch has no hover, so keep the button around */
 @media (min-width: 960px) and (hover: none) {
-  #sidebar-toggle-btn { opacity: 1 !important; pointer-events: auto !important; }
+  #navToggle { opacity: 1 !important; pointer-events: auto !important; }
 }
-@media (max-width: 959px) { #sidebar-toggle-btn { display: none !important; } }
+@media (max-width: 959px) { #navToggle { display: none !important; } }
 </style>
 <script>
 (function () {
-  var KEY = 'wiki-sidebar-collapsed';
-  var btn, hideTimer;
+  var hidden = localStorage.getItem('navHidden') === '1';
+  var btn = document.createElement('button');
+  btn.id = 'navToggle';
+  var t;
 
-  function collapsed() { return localStorage.getItem(KEY) === '1'; }
-  function show() { clearTimeout(hideTimer); if (btn) btn.classList.add('visible'); }
-  function hideSoon() {
-    if (collapsed()) return;
-    hideTimer = setTimeout(function () { btn && btn.classList.remove('visible'); }, 150);
+  function render() {
+    document.body.classList.toggle('nav-hidden', hidden);
+    btn.innerHTML = '<i class="mdi mdi-' + (hidden ? 'menu' : 'menu-open') + '"></i>';
+    btn.title = hidden ? 'Open menu' : 'Collapse menu';
+    btn.classList.toggle('on', hidden);
   }
+  function reveal() { clearTimeout(t); btn.classList.add('on'); }
+  function fade() { if (!hidden) t = setTimeout(function () { btn.classList.remove('on'); }, 150); }
 
-  function apply() {
-    var c = collapsed();
-    document.body.classList.toggle('sidebar-collapsed', c);
-    if (!btn) return;
-    btn.innerHTML = c ? '☰' : '‹';
-    btn.title = c ? 'Open menu' : 'Collapse menu';
-    if (c) btn.classList.add('visible'); else btn.classList.remove('visible');
-  }
+  btn.onclick = function () {
+    hidden = !hidden;
+    localStorage.setItem('navHidden', hidden ? '1' : '0');
+    render();
+    if (!hidden) reveal();
+  };
+  btn.onmouseenter = reveal;
+  btn.onmouseleave = fade;
+  document.body.appendChild(btn);
+  render();
 
-  function bindDrawer() {
+  // drawer shows up late and re-renders on navigation, so keep an eye on it
+  setInterval(function () {
     var d = document.querySelector('.v-navigation-drawer:not(.v-navigation-drawer--right)');
-    if (!d || d.__hoverBound) return;
-    d.__hoverBound = true;
-    d.addEventListener('mouseenter', function () { if (!collapsed()) show(); });
-    d.addEventListener('mouseleave', hideSoon);
-  }
-
-  function init() {
-    if (!btn) {
-      btn = document.createElement('button');
-      btn.id = 'sidebar-toggle-btn';
-      btn.type = 'button';
-      btn.addEventListener('click', function () {
-        localStorage.setItem(KEY, collapsed() ? '0' : '1');
-        apply(); if (!collapsed()) show();
-      });
-      btn.addEventListener('mouseenter', show);
-      btn.addEventListener('mouseleave', hideSoon);
-      document.body.appendChild(btn);
+    if (d && !d.dataset.hooked) {
+      d.dataset.hooked = '1';
+      d.addEventListener('mouseenter', function () { if (!hidden) reveal(); });
+      d.addEventListener('mouseleave', fade);
     }
-    apply(); bindDrawer();
-    var tries = 0;
-    var t = setInterval(function () { bindDrawer(); if (++tries > 20) clearInterval(t); }, 500);
-  }
-
-  if (document.readyState !== 'loading') init();
-  else document.addEventListener('DOMContentLoaded', init);
+  }, 500);
 })();
 </script>
