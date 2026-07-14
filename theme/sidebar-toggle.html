@@ -1,0 +1,81 @@
+<!--
+  Collapsible left navigation drawer for Wiki.js 2.5.
+  Paste into: Admin -> Theme -> Body HTML Injection.
+  Breakpoint is 960px (where this instance switches to the mobile menu);
+  change the 960 / 959 values if that ever differs.
+-->
+<style>
+@media (min-width: 960px) {
+  body.sidebar-collapsed .v-navigation-drawer:not(.v-navigation-drawer--right) {
+    transform: translateX(-110%) !important;
+    visibility: hidden !important;
+  }
+  body.sidebar-collapsed .v-main,
+  body.sidebar-collapsed .v-content { padding-left: 0 !important; }
+
+  #sidebar-toggle-btn {
+    position: fixed; bottom: 16px; left: 16px; z-index: 9999;
+    width: 36px; height: 36px; border: none; border-radius: 4px;
+    cursor: pointer; color: #fff; background: rgba(0,0,0,.30);
+    box-shadow: 0 2px 6px rgba(0,0,0,.3); font-size: 18px; line-height: 36px;
+    opacity: 0; pointer-events: none; transition: opacity .15s ease;
+  }
+  #sidebar-toggle-btn.visible { opacity: 1; pointer-events: auto; }
+  body.sidebar-collapsed #sidebar-toggle-btn { background: #1976d2; }
+}
+@media (min-width: 960px) and (hover: none) {
+  #sidebar-toggle-btn { opacity: 1 !important; pointer-events: auto !important; }
+}
+@media (max-width: 959px) { #sidebar-toggle-btn { display: none !important; } }
+</style>
+<script>
+(function () {
+  var KEY = 'wiki-sidebar-collapsed';
+  var btn, hideTimer;
+
+  function collapsed() { return localStorage.getItem(KEY) === '1'; }
+  function show() { clearTimeout(hideTimer); if (btn) btn.classList.add('visible'); }
+  function hideSoon() {
+    if (collapsed()) return;
+    hideTimer = setTimeout(function () { btn && btn.classList.remove('visible'); }, 150);
+  }
+
+  function apply() {
+    var c = collapsed();
+    document.body.classList.toggle('sidebar-collapsed', c);
+    if (!btn) return;
+    btn.innerHTML = c ? '☰' : '‹';
+    btn.title = c ? 'Open menu' : 'Collapse menu';
+    if (c) btn.classList.add('visible'); else btn.classList.remove('visible');
+  }
+
+  function bindDrawer() {
+    var d = document.querySelector('.v-navigation-drawer:not(.v-navigation-drawer--right)');
+    if (!d || d.__hoverBound) return;
+    d.__hoverBound = true;
+    d.addEventListener('mouseenter', function () { if (!collapsed()) show(); });
+    d.addEventListener('mouseleave', hideSoon);
+  }
+
+  function init() {
+    if (!btn) {
+      btn = document.createElement('button');
+      btn.id = 'sidebar-toggle-btn';
+      btn.type = 'button';
+      btn.addEventListener('click', function () {
+        localStorage.setItem(KEY, collapsed() ? '0' : '1');
+        apply(); if (!collapsed()) show();
+      });
+      btn.addEventListener('mouseenter', show);
+      btn.addEventListener('mouseleave', hideSoon);
+      document.body.appendChild(btn);
+    }
+    apply(); bindDrawer();
+    var tries = 0;
+    var t = setInterval(function () { bindDrawer(); if (++tries > 20) clearInterval(t); }, 500);
+  }
+
+  if (document.readyState !== 'loading') init();
+  else document.addEventListener('DOMContentLoaded', init);
+})();
+</script>
